@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Challenge</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --card: #1e2333;
+    --border: #2a3050;
+    --text: #e4e8f0;
+    --dim: #6b7599;
+    --accent: #5b8af0;
+    --accent-glow: rgba(91,138,240,0.2);
+    --green: #34d399;
+    --red: #f87171;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  #app { width: 100%; max-width: 520px; }
+
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; gap: 2rem; }
+
+  /* ── Typography ── */
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-align: center;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  p {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--dim);
+    text-align: center;
+    max-width: 420px;
+  }
+
+  /* ── Slider ── */
+  .slider-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .slider-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 4rem;
+    font-weight: 700;
+    text-align: center;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .slider-unit {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-align: center;
+    margin-top: -0.75rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    background: var(--border);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+    cursor: pointer;
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--dim);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Button ── */
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.875rem 3rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: all 0.15s;
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 30px var(--accent-glow); }
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  /* ── Section intro ── */
+  .section-badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 0.4rem 1.25rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  /* ── Question screen ── */
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+
+  .q-counter {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .timer-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+  .timer-display.warning { color: #fbbf24; }
+  .timer-display.danger  { color: var(--red); animation: pulse 0.5s infinite alternate; }
+
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.4; } }
+
+  .timer-bar-track {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .timer-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 1s linear, background 0.3s;
+  }
+  .timer-bar-fill.warning { background: #fbbf24; }
+  .timer-bar-fill.danger  { background: var(--red); }
+
+  /* ── Problem display ── */
+  .problem-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2.5rem;
+    width: 100%;
+    text-align: center;
+  }
+
+  .problem-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+  }
+
+  .problem-prompt {
+    font-size: 0.85rem;
+    color: var(--dim);
+    margin-top: 0.75rem;
+  }
+
+  /* ── Answer input ── */
+  .answer-wrap {
+    width: 100%;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .answer-input {
+    flex: 1;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 1.5rem;
+    text-align: center;
+    padding: 0.75rem;
+    border-radius: var(--radius);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .answer-input:focus { border-color: var(--accent); }
+
+  .submit-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .submit-btn:hover { opacity: 0.85; }
+
+  /* ── Progress dots ── */
+  .progress-dots {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .pdot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+  .pdot.current { background: var(--accent); transform: scale(1.3); }
+  .pdot.correct { background: var(--green); }
+  .pdot.wrong   { background: var(--red); }
+  .pdot.expired { background: var(--dim); }
+
+  /* ── Results ── */
+  .score-display {
+    font-family: 'DM Mono', monospace;
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    text-align: center;
+  }
+
+  .score-breakdown {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .score-row .label { color: var(--dim); }
+  .score-row .val   { color: var(--text); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INTRO -->
+  <div class="screen active" id="screen-intro">
+    <div class="eyebrow">Math Challenge</div>
+    <h1>Before we begin…</h1>
+    <p>Compared to other Columbia students, what percentile would you place your mental math ability?</p>
+
+    <div class="slider-wrap">
+      <div class="slider-value" id="pre-val">50</div>
+      <div class="slider-unit">percentile</div>
+      <input type="range" min="1" max="100" value="50" id="pre-slider"
+        oninput="document.getElementById('pre-val').textContent = this.value">
+      <div class="slider-labels">
+        <span>1st — bottom</span>
+        <span>50th — average</span>
+        <span>99th — top</span>
+      </div>
+    </div>
+
+    <button class="btn" onclick="startSection(0)">Start Challenge</button>
+  </div>
+
+  <!-- SECTION INTRO -->
+  <div class="screen" id="screen-section-intro">
+    <div class="section-badge" id="section-badge">Section 1 of 2</div>
+    <h1 id="section-title">Addition</h1>
+    <p id="section-desc">You will be shown 6 problems. Each involves adding three numbers together. You have 10 seconds per question.</p>
+    <p>Enter your answer and press Submit or hit Enter.</p>
+    <button class="btn" onclick="startQuestions()">Begin</button>
+  </div>
+
+  <!-- QUESTION -->
+  <div class="screen" id="screen-question">
+    <div class="q-meta">
+      <div class="q-counter" id="q-counter">Question 1 of 6</div>
+      <div class="timer-display" id="timer-display">10</div>
+    </div>
+    <div class="timer-bar-track">
+      <div class="timer-bar-fill" id="timer-bar"></div>
+    </div>
+    <div class="problem-card">
+      <div class="problem-text" id="problem-text"></div>
+      <div class="problem-prompt" id="problem-prompt">What is the answer?</div>
+    </div>
+    <div class="answer-wrap">
+      <input class="answer-input" type="number" id="answer-input"
+        placeholder="?" autocomplete="off">
+      <button class="submit-btn" onclick="submitAnswer()">Submit</button>
+    </div>
+    <div class="progress-dots" id="progress-dots"></div>
+  </div>
+
+  <!-- POST CONFIDENCE -->
+  <div class="screen" id="screen-post">
+    <div class="eyebrow">Almost done</div>
+    <h1>How do you think<br>you did?</h1>
+    <p>Compared to other Columbia students, what percentile do you think you scored on this challenge?</p>
+
+    <div class="slider-wrap">
+      <div class="slider-value" id="post-val">50</div>
+      <div class="slider-unit">percentile</div>
+      <input type="range" min="1" max="100" value="50" id="post-slider"
+        oninput="document.getElementById('post-val').textContent = this.value">
+      <div class="slider-labels">
+        <span>1st — bottom</span>
+        <span>50th — average</span>
+        <span>99th — top</span>
+      </div>
+    </div>
+
+    <button class="btn" onclick="finish()">Submit</button>
+  </div>
+
+  <!-- COMPLETE -->
+  <div class="screen" id="screen-complete">
+    <div class="eyebrow">Done</div>
+    <h1>Thank you!</h1>
+    <p>Your responses have been recorded. The survey will continue shortly.</p>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// PROBLEM GENERATION
+// ─────────────────────────────────────────────
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// Addition: sum of three 2-digit numbers, increasing ranges
+const ADDITION_RANGES = [
+  [10, 20], [15, 30], [20, 40], [30, 55], [40, 70], [55, 90]
+];
+
+// Multiplication: two numbers, increasing ranges [a_min, a_max, b_min, b_max]
+const MULT_RANGES = [
+  [2, 9, 2, 9],
+  [5, 15, 2, 9],
+  [10, 20, 5, 12],
+  [15, 25, 8, 15],
+  [20, 35, 10, 20],
+  [30, 50, 15, 25]
+];
+
+function generateAddition(rangeIdx) {
+  const [min, max] = ADDITION_RANGES[rangeIdx];
+  const a = randInt(min, max);
+  const b = randInt(min, max);
+  const c = randInt(min, max);
+  return {
+    display: a + ' + ' + b + ' + ' + c,
+    answer: a + b + c,
+    type: 'addition',
+    difficulty: rangeIdx + 1,
+    timeLimit: 10
+  };
+}
+
+function generateMultiplication(rangeIdx) {
+  const [amin, amax, bmin, bmax] = MULT_RANGES[rangeIdx];
+  const a = randInt(amin, amax);
+  const b = randInt(bmin, bmax);
+  // Show larger number first
+  const first  = Math.max(a, b);
+  const second = Math.min(a, b);
+  return {
+    display: first + ' × ' + second,
+    answer: a * b,
+    type: 'multiplication',
+    difficulty: rangeIdx + 1,
+    timeLimit: 20
+  };
+}
+
+// Pre-generate all questions at load time
+const SECTIONS = [
+  {
+    title: 'Addition',
+    desc: 'You will be shown 6 problems. Each involves adding three 2-digit numbers together. You have 10 seconds per question.',
+    questions: ADDITION_RANGES.map((_, i) => generateAddition(i))
+  },
+  {
+    title: 'Multiplication',
+    desc: 'You will be shown 6 problems. Each involves multiplying two numbers together. You have 20 seconds per question.',
+    questions: MULT_RANGES.map((_, i) => generateMultiplication(i))
+  }
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let currentSection  = 0;
+let currentQuestion = 0;
+let timerInterval   = null;
+let timeLeft        = 10;
+let responses       = [];  // all responses across both sections
+let timerStarted    = false;
+
+// ─────────────────────────────────────────────
+// SCREENS
+// ─────────────────────────────────────────────
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// SECTION FLOW
+// ─────────────────────────────────────────────
+function startSection(idx) {
+  currentSection  = idx;
+  currentQuestion = 0;
+  const section   = SECTIONS[idx];
+
+  document.getElementById('section-badge').textContent  = 'Section ' + (idx+1) + ' of ' + SECTIONS.length;
+  document.getElementById('section-title').textContent  = section.title;
+  document.getElementById('section-desc').textContent   = section.desc;
+
+  show('screen-section-intro');
+}
+
+function startQuestions() {
+  buildProgressDots();
+  showQuestion();
+}
+
+function buildProgressDots() {
+  const el = document.getElementById('progress-dots');
+  el.innerHTML = '';
+  SECTIONS[currentSection].questions.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'pdot';
+    dot.id = 'pdot-' + i;
+    el.appendChild(dot);
+  });
+}
+
+// ─────────────────────────────────────────────
+// QUESTION
+// ─────────────────────────────────────────────
+function showQuestion() {
+  const section = SECTIONS[currentSection];
+  const q       = section.questions[currentQuestion];
+
+  document.getElementById('q-counter').textContent  =
+    'Question ' + (currentQuestion+1) + ' of ' + section.questions.length;
+  document.getElementById('problem-text').textContent = q.display;
+  document.getElementById('answer-input').value = '';
+  document.getElementById('answer-input').focus();
+
+  // Update progress dots
+  section.questions.forEach((_, i) => {
+    const dot = document.getElementById('pdot-' + i);
+    if (!dot) return;
+    if (i < currentQuestion) return; // already colored by response
+    dot.className = i === currentQuestion ? 'pdot current' : 'pdot';
+  });
+
+  // Timer
+  timeLeft = q.timeLimit;
+  updateTimerDisplay();
+  show('screen-question');
+  startTimer(q.timeLimit);
+}
+
+function startTimer(limit) {
+  clearInterval(timerInterval);
+  const barEl = document.getElementById('timer-bar');
+  const numEl = document.getElementById('timer-display');
+  barEl.style.width = '100%';
+  barEl.className = 'timer-bar-fill';
+  numEl.className = 'timer-display';
+
+  timerInterval = setInterval(function() {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      recordResponse(null, true);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const q      = SECTIONS[currentSection].questions[currentQuestion];
+  const limit  = q ? q.timeLimit : 10;
+  const pct    = (timeLeft / limit) * 100;
+  const barEl  = document.getElementById('timer-bar');
+  const numEl  = document.getElementById('timer-display');
+
+  numEl.textContent = timeLeft;
+  barEl.style.width = pct + '%';
+
+  const warningThreshold = limit <= 10 ? 3 : 6;
+  const dangerThreshold  = limit <= 10 ? 1 : 3;
+
+  if (timeLeft <= dangerThreshold) {
+    barEl.className = 'timer-bar-fill danger';
+    numEl.className = 'timer-display danger';
+  } else if (timeLeft <= warningThreshold) {
+    barEl.className = 'timer-bar-fill warning';
+    numEl.className = 'timer-display warning';
+  }
+}
+
+function submitAnswer() {
+  const input = document.getElementById('answer-input');
+  const val   = input.value.trim();
+  if (val === '') return;
+  clearInterval(timerInterval);
+  recordResponse(parseInt(val, 10), false);
+}
+
+// Handle Enter key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const input = document.getElementById('answer-input');
+    if (document.getElementById('screen-question').classList.contains('active') &&
+        input.value.trim() !== '') {
+      clearInterval(timerInterval);
+      recordResponse(parseInt(input.value.trim(), 10), false);
+    }
+  }
+});
+
+function recordResponse(given, expired) {
+  const q         = SECTIONS[currentSection].questions[currentQuestion];
+  const isCorrect = !expired && given === q.answer;
+  const timeTaken = q.timeLimit - timeLeft;
+
+  responses.push({
+    section:    currentSection,
+    sectionName: SECTIONS[currentSection].title,
+    qIndex:     currentQuestion,
+    difficulty: q.difficulty,
+    type:       q.type,
+    problem:    q.display,
+    correct:    q.answer,
+    given:      expired ? null : given,
+    isCorrect,
+    expired,
+    timeTaken
+  });
+
+  // Update dot — no right/wrong color shown to participant
+  // Just mark as done (dim)
+  const dot = document.getElementById('pdot-' + currentQuestion);
+  if (dot) dot.className = 'pdot expired';
+
+  currentQuestion++;
+
+  if (currentQuestion < SECTIONS[currentSection].questions.length) {
+    setTimeout(showQuestion, 300);
+  } else {
+    // Section complete
+    if (currentSection + 1 < SECTIONS.length) {
+      setTimeout(function() { startSection(currentSection + 1); }, 500);
+    } else {
+      setTimeout(function() { show('screen-post'); }, 500);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// FINISH
+// ─────────────────────────────────────────────
+function finish() {
+  show('screen-complete');
+
+  const preConfidence  = parseInt(document.getElementById('pre-slider').value, 10);
+  const postConfidence = parseInt(document.getElementById('post-slider').value, 10);
+
+  const totalCorrect = responses.filter(r => r.isCorrect).length;
+  const totalExpired = responses.filter(r => r.expired).length;
+
+  const results = {
+    source:          'math_challenge',
+    preConfidence,
+    postConfidence,
+    confidenceShift: postConfidence - preConfidence,
+    totalCorrect,
+    totalQuestions:  responses.length,
+    totalExpired,
+    responses
+  };
+
+  try {
+    window.parent.postMessage(results, '*');
+  } catch(e) {
+    console.log('MATH RESULTS:', JSON.stringify(results, null, 2));
+  }
+
+  setTimeout(function() {
+    try {
+      var next = document.querySelector('.ls-move-next-btn');
+      if (next) next.click();
+    } catch(e) {}
+  }, 2000);
+}
+</script>
+</body>
+</html>
